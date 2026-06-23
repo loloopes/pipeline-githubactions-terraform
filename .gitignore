@@ -1,0 +1,5 @@
+.env
+*.csv
+.vscode
+aws-key
+aws-key.pub

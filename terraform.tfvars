@@ -1,0 +1,1 @@
+bucket_name = "glcc-tf-bucket"
