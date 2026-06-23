@@ -1,55 +1,60 @@
 name: Terraform Apply
 
-on: 
+on:
   workflow_run:
-    workflows: [Terraform Plan]
+    workflows: ["Terraform Plan"]
     types: [completed]
-  env:
-    TF_VAR_aws_key_pub: ${{ secrets.TF_VAR_AWS_KEY_PUB }}
+  workflow_dispatch:
 
-  jobs:
-    terraform-apply:
-      name: Terraform Apply
-      runs-on: ubuntu-latest
-      defaults:
-        run:
-          shell: bash
-      steps:
-        - name: Checkout code
-          uses: actions/checkout@v4
+env:
+  TF_VAR_aws_key_pub: ${{ secrets.TF_VAR_AWS_KEY_PUB }}
 
-        - name: Check required secrets
-          run: |
-            if [ -z "${{ secrets.AWS_ACCESS_KEY_ID }}" ]; then
-              echo "::error::GitHub secret AWS_ACCESS_KEY_ID is missing or empty"
-              exit 1
-            fi
-            if [ -z "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
-              echo "::error::GitHub secret AWS_SECRET_ACCESS_KEY is missing or empty"
-              exit 1
-            fi
-            echo "AWS secrets are configured"
+jobs:
+  terraform-apply:
+    name: Terraform Apply
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
 
-        - name: Configure AWS credentials
-          uses: aws-actions/configure-aws-credentials@v4
-          with:
-            aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-            aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-            aws-region: us-east-1
+      - name: Check required secrets
+        run: |
+          if [ -z "${{ secrets.AWS_ACCESS_KEY_ID }}" ]; then
+            echo "::error::GitHub secret AWS_ACCESS_KEY_ID is missing or empty"
+            exit 1
+          fi
+          if [ -z "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
+            echo "::error::GitHub secret AWS_SECRET_ACCESS_KEY is missing or empty"
+            exit 1
+          fi
+          echo "AWS secrets are configured"
 
-        - name: Verify AWS credentials
-          run: aws sts get-caller-identity
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
 
-        - name: Create SSH public key file
-          run: printf '%s\n' "$TF_VAR_aws_key_pub" > aws-key.pub
+      - name: Verify AWS credentials
+        run: aws sts get-caller-identity
 
-        - name: Setup Terraform
-          uses: hashicorp/setup-terraform@v3
-          with:
-            terraform_version: 1.9.8
+      - name: Create SSH public key file
+        run: printf '%s\n' "$TF_VAR_aws_key_pub" > aws-key.pub
 
-        - name: Terraform Init
-          run: terraform init -backend-config=backend.hcl
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
 
-        - name: Terraform Apply
-          run: terraform apply -auto-approve
+      - name: Terraform Init
+        run: terraform init -backend-config=backend.hcl
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve
