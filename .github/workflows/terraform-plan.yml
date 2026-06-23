@@ -1,6 +1,9 @@
 name: Terraform Plan
 
-on: push
+on:
+  push:
+    branches: [master]
+
 env:
   TF_VAR_aws_key_pub: ${{ secrets.TF_VAR_AWS_KEY_PUB }}
 
@@ -53,3 +56,10 @@ jobs:
 
       - name: Terraform Plan
         run: terraform plan
+
+  terraform-apply:
+    name: Terraform Apply
+    needs: terraform-plan
+    if: ${{ success() }}
+    uses: ./.github/workflows/terraform-apply.yml
+    secrets: inherit
