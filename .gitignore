@@ -3,3 +3,5 @@
 .vscode
 aws-key
 aws-key.pub
+.terraform
+.terraform.*

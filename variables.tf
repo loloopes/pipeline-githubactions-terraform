@@ -9,3 +9,9 @@ variable "bucket_name" {
   type        = string
   default     = "glcc-tf-bucket"
 }
+
+variable "aws_key_pub" {
+  description = "Public key for the AWS key pair"
+  type        = string
+  default     = "./aws-key.pub"
+}
