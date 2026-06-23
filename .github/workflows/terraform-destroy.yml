@@ -5,7 +5,7 @@ env:
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   AWS_REGION: us-east-1
-  TF_VAR_AWS_KEY_PUB: ${{ secrets.TF_VAR_AWS_KEY_PUB }}  
+  TF_VAR_aws_key_pub: ${{ secrets.TF_VAR_AWS_KEY_PUB }}
 
 jobs:
   terraform-destroy:
@@ -17,7 +17,14 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      - name: Destroy Terraform
-        run: |
-          terraform init
-          terraform destroy -auto-approve
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Terraform Init
+        run: terraform init -backend-config=backend.hcl
+
+      - name: Terraform Destroy
+        run: terraform destroy -auto-approve
